@@ -1,0 +1,56 @@
+{
+  "name": "local-rag-visual-map-system",
+  "version": "1.1.0",
+  "description": "Local-first Electron chatbot with structured memory cards, RAG, UMAP 2D knowledge-base map, and Gmail sync",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "keywords": [
+    "electron",
+    "chatbot",
+    "ai",
+    "claude",
+    "openai",
+    "rag"
+  ],
+  "author": "Jestaz",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "imapflow": "^1.0.163",
+    "mailparser": "^3.7.1",
+    "mammoth": "^1.7.2",
+    "pdf-parse": "^1.1.1",
+    "umap-js": "^1.4.0"
+  },
+  "build": {
+    "appId": "com.jestaz.minimalchatbot",
+    "productName": "Minimal Chatbot",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": "dmg"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  }
+}

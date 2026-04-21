@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Minimal</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Markdown + syntax highlighting (loaded locally via CDN at first run; cached by Electron) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <button class="new-chat" id="newChatBtn">
+          <span class="plus">＋</span>
+          <span>New chat</span>
+        </button>
+      </div>
+      <div class="conversations" id="conversations"></div>
+      <div class="sidebar-footer">
+        <button class="sb-btn" id="memoryBtn">
+          <span class="sb-icon">◧</span> Memory
+        </button>
+        <button class="sb-btn" id="knowledgeBtn">
+          <span class="sb-icon">⌘</span> Knowledge
+          <span class="kb-badge" id="kbBadge" hidden>0</span>
+        </button>
+        <button class="sb-btn" id="gmailBtn">
+          <span class="sb-icon">✉</span> Gmail
+          <span class="kb-badge" id="gmailBadge" hidden>·</span>
+        </button>
+        <button class="sb-btn" id="settingsBtn">
+          <span class="sb-icon">⚙</span> Settings
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <div class="title" id="chatTitle">Untitled</div>
+      </header>
+
+      <section class="messages" id="messages">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-title">How can I help?</div>
+          <div class="empty-sub">Start a conversation below, or try one of these:</div>
+          <div class="suggestions" id="suggestions">
+            <button class="suggestion" data-prompt="Summarize the key points from my knowledge base about [topic].">
+              <span class="s-ico">✦</span>
+              <span class="s-text"><strong>Summarize</strong><br><span class="s-sub">from your uploaded docs</span></span>
+            </button>
+            <button class="suggestion" data-prompt="Draft a reply to the most recent email from [sender] about [topic].">
+              <span class="s-ico">✉</span>
+              <span class="s-text"><strong>Draft email reply</strong><br><span class="s-sub">using your Gmail context</span></span>
+            </button>
+            <button class="suggestion" data-prompt="Help me brainstorm ideas for ">
+              <span class="s-ico">✎</span>
+              <span class="s-text"><strong>Brainstorm</strong><br><span class="s-sub">open-ended thinking</span></span>
+            </button>
+            <button class="suggestion" data-prompt="Explain this concept simply, with an example: ">
+              <span class="s-ico">◎</span>
+              <span class="s-text"><strong>Explain simply</strong><br><span class="s-sub">with a concrete example</span></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="composer">
+        <!-- Attached file chips -->
+        <div class="attachments" id="attachments" hidden></div>
+
+        <div class="composer-inner">
+          <button class="icon-btn attach-btn" id="attachBtn" title="Attach file">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+            </svg>
+          </button>
+          <button class="icon-btn mic-btn" id="micBtn" title="Voice input (click to start/stop)">
+            <svg class="mic-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10a7 7 0 0014 0M12 19v3"/>
+            </svg>
+            <span class="mic-dot"></span>
+          </button>
+          <textarea id="input" placeholder="Message… (drop files here too)" rows="1"></textarea>
+          <button class="send" id="sendBtn" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+          <button class="send stop" id="stopBtn" aria-label="Stop" hidden title="Stop generating (Esc)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+            </svg>
+          </button>
+        </div>
+        <div class="hint">Enter to send · Shift+Enter for newline · Esc to stop · ⌘/Ctrl+K new chat · ⌘/Ctrl+/ focus input</div>
+      </footer>
+
+      <!-- Drop overlay -->
+      <div class="drop-overlay" id="dropOverlay" hidden>
+        <div class="drop-card">Drop to attach</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="modal-close" id="settingsClose">×</button>
+      </div>
+
+      <div class="field">
+        <label>Provider</label>
+        <div class="segmented">
+          <button data-provider="anthropic" class="seg active">Anthropic</button>
+          <button data-provider="openai" class="seg">OpenAI</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="anthropicKey">Anthropic API Key</label>
+        <input type="password" id="anthropicKey" placeholder="sk-ant-…" />
+      </div>
+      <div class="field">
+        <label for="anthropicModel">Anthropic Model</label>
+        <input type="text" id="anthropicModel" placeholder="claude-sonnet-4-5" />
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <label for="openaiKey">OpenAI API Key <span class="hint-inline">(also used for RAG embeddings)</span></label>
+        <input type="password" id="openaiKey" placeholder="sk-…" />
+      </div>
+      <div class="field">
+        <label for="openaiModel">OpenAI Model</label>
+        <input type="text" id="openaiModel" placeholder="gpt-4o" />
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-primary" id="settingsSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Memory Modal -->
+  <div class="modal" id="memoryModal" hidden>
+    <div class="modal-card modal-wide modal-tall">
+      <div class="modal-header">
+        <h2>Memory</h2>
+        <div class="tabs" id="memoryTabs">
+          <button class="tab active" data-tab="cards">Cards</button>
+          <button class="tab" data-tab="raw">Raw</button>
+        </div>
+        <button class="modal-close" id="memoryClose">×</button>
+      </div>
+
+      <!-- Cards tab -->
+      <div class="tab-panel active" data-panel="cards">
+        <p class="muted-p">
+          Structured memory. Each card is one fact the AI sees. After every reply, the cards that
+          "fired" for that answer briefly pulse — so you can see what the AI is actually pulling from.
+        </p>
+        <div class="kb-actions">
+          <button class="btn-primary" id="cardAddBtn">+ Add card</button>
+          <button class="btn-ghost" id="cardParseBtn">Parse from Raw →</button>
+          <button class="btn-ghost" id="cardClearBtn">Clear all</button>
+        </div>
+        <div class="kb-status" id="cardStatus" hidden></div>
+        <div class="cards-grid" id="cardsGrid"></div>
+      </div>
+
+      <!-- Raw tab -->
+      <div class="tab-panel" data-panel="raw">
+        <p class="muted-p">
+          Free-form notes. Used as fallback when no cards exist. Use the <strong>Parse from Raw</strong> button
+          to convert this into structured cards.
+        </p>
+        <textarea id="memoryText" class="memory-textarea" placeholder="Example:
+- I'm a songwriter, mix Japanese and Chinese in my lyrics
+- Prefer concise responses, avoid excessive bullet points
+- Current project: an album called 'Dust'"></textarea>
+        <div class="modal-footer">
+          <button class="btn-ghost" id="memoryClear">Clear</button>
+          <button class="btn-primary" id="memorySave">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card edit modal (inner) -->
+  <div class="modal" id="cardEditModal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="cardEditTitle">Edit card</h2>
+        <button class="modal-close" id="cardEditClose">×</button>
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select id="cardEditCategory" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-family:inherit;font-size:13px;">
+          <option value="identity">identity</option>
+          <option value="project">project</option>
+          <option value="preference">preference</option>
+          <option value="taboo">taboo</option>
+          <option value="style">style</option>
+          <option value="general">general</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Content</label>
+        <textarea id="cardEditContent" style="width:100%;min-height:80px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-family:inherit;font-size:13px;resize:vertical;"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" id="cardEditCancel">Cancel</button>
+        <button class="btn-primary" id="cardEditSave">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Knowledge Modal -->
+  <div class="modal" id="knowledgeModal" hidden>
+    <div class="modal-card modal-wide modal-tall">
+      <div class="modal-header">
+        <h2>Knowledge Base</h2>
+        <div class="tabs" id="kbTabs">
+          <button class="tab active" data-tab="list">List</button>
+          <button class="tab" data-tab="map">Map</button>
+        </div>
+        <button class="modal-close" id="knowledgeClose">×</button>
+      </div>
+
+      <!-- List tab -->
+      <div class="tab-panel active" data-panel="list">
+        <p class="muted-p">
+          Upload documents to a persistent library. They get chunked and embedded, and the most relevant
+          chunks are retrieved on every question. Requires an <strong>OpenAI API key</strong> for embeddings
+          (set in Settings — even if you chat with Claude).
+        </p>
+
+        <div class="kb-actions">
+          <button class="btn-primary" id="kbUploadBtn">Upload document(s)</button>
+          <button class="btn-ghost" id="kbClearBtn">Clear all</button>
+        </div>
+
+        <div class="kb-status" id="kbStatus" hidden></div>
+
+        <div class="kb-list" id="kbList"></div>
+      </div>
+
+      <!-- Map tab -->
+      <div class="tab-panel" data-panel="map">
+        <p class="muted-p">
+          Your knowledge base in 2D. Each dot = one chunk. Closer dots = more similar meaning.
+          Clusters are auto-labeled topics. Try a query below to see which chunks would be retrieved —
+          they'll light up with lines to your query. <em>Axes have no meaning; distance does.</em>
+        </p>
+
+        <div class="kb-actions" style="align-items:center;">
+          <button class="btn-primary" id="mapComputeBtn">Build / refresh map</button>
+          <div class="map-search-wrap">
+            <input type="text" id="mapQueryInput" placeholder="Try a query to activate the map…" />
+            <button class="btn-ghost" id="mapQueryBtn">Activate</button>
+            <button class="btn-ghost" id="mapQueryClear" title="Clear activation">✕</button>
+          </div>
+        </div>
+        <div class="kb-status" id="mapStatus" hidden></div>
+
+        <div class="map-container" id="mapContainer">
+          <div class="map-empty" id="mapEmpty">
+            No map yet. Upload at least 6 chunks to your knowledge base, then click <strong>Build / refresh map</strong>.
+          </div>
+          <svg class="map-svg" id="mapSvg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" hidden></svg>
+
+          <!-- Zoom + fullscreen controls -->
+          <div class="map-controls" id="mapControls" hidden>
+            <button class="map-ctrl" id="mapZoomIn" title="Zoom in (scroll up)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="map-ctrl" id="mapZoomOut" title="Zoom out (scroll down)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button class="map-ctrl" id="mapReset" title="Reset view (fit all)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+            <div class="map-ctrl-divider"></div>
+            <button class="map-ctrl" id="mapFullscreen" title="Enlarge map">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+            </button>
+          </div>
+
+          <!-- Zoom indicator -->
+          <div class="map-zoom-indicator" id="mapZoomIndicator" hidden>100%</div>
+
+          <!-- Rich tooltip (upgraded) -->
+          <div class="map-tooltip" id="mapTooltip" hidden>
+            <div class="tt-head">
+              <span class="tt-cluster-chip" id="ttClusterChip"></span>
+              <span class="tt-chunk-meta" id="ttChunkMeta"></span>
+            </div>
+            <div class="tt-doc" id="ttDoc"></div>
+            <div class="tt-text" id="ttText"></div>
+            <div class="tt-score" id="ttScore" hidden></div>
+            <div class="tt-hint">Click for full text</div>
+          </div>
+
+          <div class="map-legend" id="mapLegend" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gmail Modal -->
+  <div class="modal" id="gmailModal" hidden>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>Gmail</h2>
+        <button class="modal-close" id="gmailClose">×</button>
+      </div>
+      <p class="muted-p">
+        Connect via IMAP using a Google <strong>App Password</strong> (requires 2-factor auth enabled on your Google account).
+        Create one at <span style="color:var(--text)">myaccount.google.com/apppasswords</span>.
+      </p>
+
+      <div class="field">
+        <label for="gmailEmailInput">Gmail address</label>
+        <input type="email" id="gmailEmailInput" placeholder="you@gmail.com" />
+      </div>
+      <div class="field">
+        <label for="gmailPassInput">App Password <span class="hint-inline">(16 chars, spaces OK)</span></label>
+        <input type="password" id="gmailPassInput" placeholder="xxxx xxxx xxxx xxxx" />
+      </div>
+
+      <div class="field" style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="gmailAutoSearchInput" style="width:auto;" />
+        <label for="gmailAutoSearchInput" style="margin:0;cursor:pointer;">
+          Auto-search Gmail when my message mentions "email / 邮件 / @gmail"
+        </label>
+      </div>
+
+      <div class="kb-actions">
+        <button class="btn-ghost" id="gmailTestBtn">Test connection</button>
+        <button class="btn-primary" id="gmailSaveBtn">Save</button>
+      </div>
+
+      <div class="kb-status" id="gmailStatus" hidden></div>
+
+      <div class="divider"></div>
+
+      <h3 style="margin:0 0 10px;font-size:14px;font-weight:600;">Sync to Knowledge Base</h3>
+      <p class="muted-p" style="margin-bottom:10px;">Pull recent emails and embed them so the AI can retrieve relevant ones automatically.</p>
+      <div class="kb-actions" style="align-items:center;">
+        <label style="font-size:12px;color:var(--text-soft);">Last
+          <input type="number" id="gmailDays" value="30" min="1" max="365" style="width:60px;padding:4px 6px;margin:0 4px;border:1px solid var(--border);border-radius:6px;font-size:12px;" />
+          days,
+          <input type="number" id="gmailLimit" value="50" min="1" max="500" style="width:60px;padding:4px 6px;margin:0 4px;border:1px solid var(--border);border-radius:6px;font-size:12px;" />
+          max
+        </label>
+        <button class="btn-primary" id="gmailSyncBtn">Sync now</button>
+      </div>
+      <div class="kb-status" id="gmailSyncStatus" hidden></div>
+
+      <div class="divider"></div>
+
+      <h3 style="margin:0 0 10px;font-size:14px;font-weight:600;">Test search</h3>
+      <div class="kb-actions">
+        <input type="text" id="gmailSearchInput" placeholder="e.g. from:alice invoice" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;" />
+        <button class="btn-ghost" id="gmailSearchBtn">Search</button>
+      </div>
+      <div class="kb-list" id="gmailResults"></div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
